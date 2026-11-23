@@ -14,7 +14,7 @@ import type {
   CategoriaExamen,
 } from "@/lib/types";
 import { CATEGORIAS_EXAMEN } from "@/lib/constants";
-import { ApiError, extraerMensajeBackend, pistaParaError } from "@/lib/errors";
+import { ApiError, extraerMensajeBackend, mensajeAmigable, pistaParaError } from "@/lib/errors";
 import { logApiFallo, logApiOk, logInfo, logWarn } from "@/lib/logger";
 import { aFechaBackend } from "@/lib/fechas";
 import { DateTime } from "luxon";
@@ -68,7 +68,7 @@ async function ejecutar(
   const texto = await res.text().catch(() => "");
 
   if (!res.ok) {
-    const mensaje = extraerMensajeBackend(texto) || `Error ${res.status} al llamar ${path}`;
+    const mensaje = mensajeAmigable(res.status, extraerMensajeBackend(texto));
     const pista = pistaParaError(res.status, method);
     logApiFallo({
       metodo: method,

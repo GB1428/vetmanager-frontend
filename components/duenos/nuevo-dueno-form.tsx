@@ -1,5 +1,6 @@
 "use client";
 
+import { mensajeParaUsuario } from "@/lib/errors";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -33,7 +34,7 @@ export function NuevoDuenoForm() {
       router.push("/dashboard/duenos");
     } catch (err) {
       console.error("Error al registrar el dueño:", err);
-      setError("No se pudo guardar el dueño. Revisa que el backend esté corriendo e inténtalo de nuevo.");
+      setError(mensajeParaUsuario(err, "No se pudo guardar el dueño. Revisa que el backend esté corriendo e inténtalo de nuevo."));
       setEnviando(false);
     }
   }

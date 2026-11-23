@@ -49,3 +49,16 @@
   background-image: radial-gradient(hsl(40 38% 98% / 0.16) 1.5px, transparent 1.5px);
   background-size: 22px 22px;
 }
+
+/* dashboard: los datos de pacientes y duenos no se pueden seleccionar ni copiar */
+body.sin-seleccion {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+body.sin-seleccion input:not([readonly]):not([disabled]),
+body.sin-seleccion textarea:not([readonly]):not([disabled]),
+body.sin-seleccion [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
