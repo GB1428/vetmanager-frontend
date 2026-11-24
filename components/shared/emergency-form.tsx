@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { RutInput } from "@/components/shared/rut-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -142,7 +143,7 @@ export function EmergencyForm() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="rut">RUT</Label>
-              <Input
+              <RutInput
                 id="rut"
                 name="rut" defaultValue={borrador.rut ?? ""}
                 placeholder="Ej: 12.345.678-9"

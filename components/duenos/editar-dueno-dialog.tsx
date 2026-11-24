@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { RutInput } from "@/components/shared/rut-input";
 import { Label } from "@/components/ui/label";
 import {
   Dialog,
@@ -95,12 +96,12 @@ export function EditarDuenoDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="editar-dueno-rut">RUT *</Label>
-              <Input
+              <RutInput
                 id="editar-dueno-rut"
                 value={rut}
                 onChange={(e) => setRut(e.target.value)}
                 pattern="\d{1,2}\.\d{3}\.\d{3}-[\dkK]"
-                title="Formato: 18.492.831-4"
+                title="Formato: 12.345.678-5"
                 required
               />
             </div>

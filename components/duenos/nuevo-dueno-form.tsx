@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { RutInput } from "@/components/shared/rut-input";
 import { crearDueno } from "@/lib/api";
 
 export function NuevoDuenoForm() {
@@ -87,12 +88,12 @@ export function NuevoDuenoForm() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="dueno-rut">RUT *</Label>
-                <Input
+                <RutInput
                   id="dueno-rut"
                   name="rut"
-                  placeholder="Ej: 18.492.831-4"
+                  placeholder="Ej: 12.345.678-5"
                   pattern="\d{1,2}\.\d{3}\.\d{3}-[\dkK]"
-                  title="Formato: 18.492.831-4"
+                  title="Formato: 12.345.678-5"
                   required
                 />
               </div>
