@@ -510,7 +510,7 @@ export async function crearCita(datos: {
   idDueno: number;
   estado?: string;
 }): Promise<Cita> {
- const creada = await request<CitaBackend>(`/citas/${NEGOCIO_ID}`, {
+ const creada = await request<CitaBackend>(`/citas/`, {
     method: "POST",
     body: JSON.stringify({
       fecha_hora: construirFechaHoraParaBackend(datos.fecha, datos.hora),
