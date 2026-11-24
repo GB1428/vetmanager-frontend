@@ -34,14 +34,131 @@ export function extraerMensajeBackend(cuerpo: string): string | null {
 
   try {
     const json = JSON.parse(texto) as { message?: unknown; error?: unknown };
-    if (Array.isArray(json.message)) return json.message.join("; ");
-    if (typeof json.message === "string" && json.message) return json.message;
+    if (Array.isArray(json.message)) return json.message.map((m) => traducirMensaje(String(m))).join(" · ");
+    if (typeof json.message === "string" && json.message) return traducirMensaje(json.message);
     if (typeof json.error === "string" && json.error) return json.error;
   } catch {
   }
 
   if (texto.startsWith("<")) return null;
   return texto.length > 300 ? `${texto.slice(0, 300)}…` : texto;
+}
+
+
+// nombres de campo como los ve la persona (el back usa nombres tecnicos como nom_mascota)
+const ETIQUETAS_CAMPO: Record<string, string> = {
+  rut: "RUT",
+  nombre: "Nombre",
+  nombre_completo: "Nombre completo",
+  telefono: "Teléfono",
+  correo: "Correo",
+  email: "Correo",
+  direccion: "Dirección",
+  microchip: "Microchip",
+  raza: "Raza",
+  sexo: "Sexo",
+  peso: "Peso",
+  alergias: "Alergias",
+  antecedentes: "Antecedentes",
+  fecha_nacimiento: "Fecha de nacimiento",
+  fecha_hora: "Fecha y hora",
+  fecha: "Fecha",
+  motivo: "Motivo",
+  razon_consulta: "Motivo de la consulta",
+  nom_mascota: "Nombre de la mascota",
+  id_especie: "Especie",
+  id_dueno: "Dueño",
+  id_mascota: "Mascota",
+  idDueno: "Dueño",
+  idMascota: "Mascota",
+  montoTotal: "Monto total",
+  metodoPago: "Método de pago",
+  estadoPago: "Estado de pago",
+  medicamentos_indicaciones: "Medicamentos e indicaciones",
+  proxima_dosis: "Próxima dosis",
+  tipo_examen: "Tipo de examen",
+  aceptado: "Aceptación de términos",
+};
+
+function etiquetaCampo(campo: string): string {
+  const ultimo = campo.split(".").pop() ?? campo;
+  if (ETIQUETAS_CAMPO[ultimo]) return ETIQUETAS_CAMPO[ultimo];
+  const legible = ultimo.replace(/_/g, " ").trim();
+  return legible.charAt(0).toUpperCase() + legible.slice(1);
+}
+
+// traduce los mensajes por defecto de class-validator (vienen en ingles) a algo que se entienda.
+// los mensajes que el back ya escribio en español pasan igual.
+export function traducirMensaje(mensaje: string): string {
+  const m = mensaje.trim();
+  let r: RegExpMatchArray | null;
+
+  if ((r = m.match(/^property (\S+) should not exist$/))) {
+    return `${etiquetaCampo(r[1])}: el servidor no reconoce este campo (avisa al equipo del back).`;
+  }
+  if ((r = m.match(/^(\S+) should not be empty$/))) return `${etiquetaCampo(r[1])} no puede quedar vacío.`;
+  if ((r = m.match(/^(\S+) must be a string$/))) return `${etiquetaCampo(r[1])} debe ser texto.`;
+  if ((r = m.match(/^(\S+) must be an integer number$/))) return `${etiquetaCampo(r[1])} debe ser un número entero.`;
+  if ((r = m.match(/^(\S+) must be a number/))) return `${etiquetaCampo(r[1])} debe ser un número.`;
+  if ((r = m.match(/^(\S+) must not be less than (\S+)$/))) {
+    return `${etiquetaCampo(r[1])} no puede ser menor que ${r[2]}.`;
+  }
+  if ((r = m.match(/^(\S+) must not be greater than (\S+)$/))) {
+    return `${etiquetaCampo(r[1])} no puede ser mayor que ${r[2]}.`;
+  }
+  if ((r = m.match(/^(\S+) must be longer than or equal to (\d+) characters$/))) {
+    return `${etiquetaCampo(r[1])} debe tener al menos ${r[2]} caracteres.`;
+  }
+  if ((r = m.match(/^(\S+) must be shorter than or equal to (\d+) characters$/))) {
+    return `${etiquetaCampo(r[1])} puede tener como máximo ${r[2]} caracteres.`;
+  }
+  if ((r = m.match(/^(\S+) must be an email$/))) return `${etiquetaCampo(r[1])} debe ser un correo válido.`;
+  if ((r = m.match(/^(\S+) must match .* regular expression$/))) {
+    const campo = etiquetaCampo(r[1]);
+    return campo === "RUT" ? "El RUT debe tener el formato 12.345.678-5." : `${campo} tiene un formato no válido.`;
+  }
+  if ((r = m.match(/^(\S+) must be a valid ISO 8601 date string$/)) || (r = m.match(/^(\S+) must be a Date instance$/))) {
+    return `${etiquetaCampo(r[1])} debe ser una fecha válida.`;
+  }
+  if ((r = m.match(/^(\S+) must be one of the following values: (.+)$/))) {
+    return `${etiquetaCampo(r[1])} no es válido. Opciones: ${r[2]}.`;
+  }
+  if ((r = m.match(/^(\S+) must be a boolean value$/))) return `${etiquetaCampo(r[1])} debe ser sí o no.`;
+  if ((r = m.match(/^(\S+) must be an array$/))) return `${etiquetaCampo(r[1])} debe ser una lista.`;
+  if ((r = m.match(/^(\S+) must be an object$/)) || (r = m.match(/^nested property (\S+) must be either object or array/))) {
+    return `Faltan datos de ${etiquetaCampo(r[1]).toLowerCase()}.`;
+  }
+  return m;
+}
+
+// mensajes genericos de Nest/HTTP que no dicen nada: se cambian por algo concreto segun el codigo
+export function mensajeAmigable(status: number, crudo: string | null): string {
+  const generico =
+    !crudo ||
+    /^(internal server error|bad request|unauthorized|forbidden( resource)?|not found|conflict|payload too large|unprocessable entity|bad request exception)$/i.test(crudo) ||
+    /^cannot (get|post|patch|put|delete) /i.test(crudo);
+
+  if (!generico) return crudo as string;
+
+  switch (status) {
+    case 400:
+    case 422:
+      return "Hay datos que el servidor no aceptó. Revisa los campos del formulario.";
+    case 401:
+      return "Tu sesión venció. Inicia sesión de nuevo.";
+    case 403:
+      return "No tienes permiso para hacer esto.";
+    case 404:
+      return "No se encontró el servicio o el registro. Puede que ya no exista.";
+    case 409:
+      return "Ya existe un registro igual. Revisa si el RUT, el correo o el microchip están repetidos.";
+    case 413:
+      return "El archivo es demasiado pesado.";
+    default:
+      return status >= 500
+        ? "El servidor no pudo guardar los datos. Revisa que no haya valores repetidos (RUT, correo, microchip) o textos demasiado largos, e inténtalo de nuevo."
+        : `El servidor respondió con un error (${status}).`;
+  }
 }
 
 export function pistaParaError(status: number, method: string): string {
