@@ -6,7 +6,7 @@ import { Inbox } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { SolicitudCard } from "@/components/solicitudes/solicitud-card";
 import { AceptarSolicitudDialog } from "@/components/solicitudes/aceptar-solicitud-dialog";
-import { eliminarSolicitud, listarSolicitudes } from "@/lib/api";
+import { eliminarSolicitud, listarSolicitudes,actualizarEstadoSolicitud } from "@/lib/api";
 import { mensajeParaUsuario } from "@/lib/errors";
 import type { Solicitud } from "@/lib/types";
 
@@ -45,10 +45,24 @@ export default function SolicitudesPage() {
     }
   }
 
-  function rechazar(id: string) {
-    if (!window.confirm("¿rechazar esta solicitud? se va a borrar de la lista")) return;
-    void borrar(id);
+async function rechazar(id: string) {
+  try {
+    const actualizada = await actualizarEstadoSolicitud(id, "rechazada");
+
+
+setSolicitudes((prev) =>
+  prev.map((s) =>
+    s.id === id ? { ...s, estado: "rechazada" } : s,
+  ),
+);
+    setError(null);
+  } catch (err) {
+    console.error("No se pudo rechazar la solicitud:", err);
+    setError(
+      mensajeParaUsuario(err, "No se pudo rechazar la solicitud."),
+    );
   }
+}
 
   return (
     <div className="space-y-4">
@@ -75,19 +89,22 @@ export default function SolicitudesPage() {
               solicitud={s}
               onAceptar={() => setAceptando(s)}
               onRechazar={rechazar}
-              onBorrar={borrar}
             />
           ))}
         </div>
       )}
 
-      {aceptando && (
-        <AceptarSolicitudDialog
-          solicitud={aceptando}
-          onClose={() => setAceptando(null)}
-          onAceptada={(id) => setSolicitudes((prev) => prev.filter((s) => s.id !== id))}
-        />
-      )}
+{aceptando && (
+  <AceptarSolicitudDialog
+    solicitud={aceptando}
+    onClose={() => setAceptando(null)}
+    onAceptada={(actualizada) =>
+      setSolicitudes((prev) =>
+        prev.map((s) => (s.id === actualizada.id ? actualizada : s)),
+      )
+    }
+  />
+)}
     </div>
   );
 }

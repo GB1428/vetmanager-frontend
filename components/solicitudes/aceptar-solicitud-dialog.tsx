@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { SelectOpciones } from "@/components/shared/select-opciones";
 import { ESPECIES, SEXOS } from "@/lib/constants";
-import { buscarIdEspecie, crearPaciente, eliminarSolicitud, listarDuenos } from "@/lib/api";
+import { actualizarEstadoSolicitud, buscarIdEspecie, crearPaciente, eliminarSolicitud, listarDuenos } from "@/lib/api";
 import { mensajeParaUsuario } from "@/lib/errors";
 import { logError } from "@/lib/logger";
 import type { Solicitud } from "@/lib/types";
@@ -27,8 +27,7 @@ export function AceptarSolicitudDialog({
 }: {
   solicitud: Solicitud;
   onClose: () => void;
-  onAceptada: (id: string) => void;
-}) {
+onAceptada: (solicitud: Solicitud) => void;}) {
   const [nombre, setNombre] = useState(solicitud.mascota);
   const [especie, setEspecie] = useState("perro");
   const [raza, setRaza] = useState("");
@@ -80,8 +79,12 @@ export function AceptarSolicitudDialog({
       });
       mascotaCreada = true;
 
-      await eliminarSolicitud(solicitud.id);
-      onAceptada(solicitud.id);
+const actualizada = await actualizarEstadoSolicitud(
+  solicitud.id,
+  "aceptada",
+);
+
+onAceptada({ ...solicitud, estado: "aceptada" });
       onClose();
     } catch (err) {
       logError("no se pudo aceptar la solicitud", err, { idSolicitud: solicitud.id });

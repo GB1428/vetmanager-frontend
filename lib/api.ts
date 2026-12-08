@@ -357,6 +357,7 @@ export async function crearSolicitud(datos: {
     body: JSON.stringify({
       razon_consulta: datos.motivo,
       nom_mascota: datos.mascota,
+      estado: "pendiente",
       aceptado:datos.aceptado,
       dueno: {
         rut: datos.rut,
@@ -373,15 +374,13 @@ export async function crearSolicitud(datos: {
 export async function actualizarEstadoSolicitud(
   id: string,
   estado: Solicitud["estado"],
-): Promise<Solicitud> {
-  const actualizada = await request<ContactoBackend>(
-    `/contacto-emergencia/${id}`,
-    {
-      method: "PATCH",
-      body: JSON.stringify({ estado }),
-    },
-  );
-  return mapSolicitud(actualizada);
+): Promise<void> {
+  validarId(id, "la solicitud");
+
+  await requestSinRespuesta(`/contacto-emergencia/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ estado }),
+  });
 }
 
 export async function eliminarSolicitud(id: string): Promise<void> {
