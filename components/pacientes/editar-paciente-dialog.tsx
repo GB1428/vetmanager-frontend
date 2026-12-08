@@ -76,8 +76,8 @@ export function EditarPacienteDialog({
     if (nacimiento !== nacimientoInicial) cambios.fechaNacimiento = nacimiento || null;
     if (pesoNumero !== paciente.pesoKg) cambios.pesoKg = pesoNumero;
     if (microchip.trim() !== (paciente.microchip ?? "")) {
-      cambios.microchip = microchip.trim() ? Number(microchip.trim()) : null;
-    }
+  cambios.microchip = microchip.trim() || null;
+}
     if (duenoId && duenoId !== paciente.duenoId) cambios.idDueno = Number(duenoId);
 
     const cambioEspecie = !!especie && especie !== especieInicial;

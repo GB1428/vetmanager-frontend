@@ -727,7 +727,7 @@ export async function actualizarPaciente(
     sexo?: string;
     fechaNacimiento?: string | null;
     pesoKg?: number;
-    microchip?: number | null;
+    microchip?: string | null;
     idDueno?: number;
   },
 ): Promise<void> {
