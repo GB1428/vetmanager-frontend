@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/dialog";
 import { SelectOpciones } from "@/components/shared/select-opciones";
 import { UNIDADES_DURACION } from "@/lib/constants";
+import { mensajeParaUsuario } from "@/lib/errors";
+import { logError } from "@/lib/logger";
 import type { PlantillaReceta } from "@/lib/types";
 
 export function NuevaPlantillaDialog({
@@ -22,7 +24,7 @@ export function NuevaPlantillaDialog({
   onCreada,
 }: {
   onClose: () => void;
-  onCreada: (plantilla: PlantillaReceta) => void;
+  onCreada: (datos: Omit<PlantillaReceta, "id">) => Promise<void>;
 }) {
   const [nombre, setNombre] = useState("");
   const [dosis, setDosis] = useState("");
@@ -33,8 +35,9 @@ export function NuevaPlantillaDialog({
   const [precio, setPrecio] = useState("");
   const [antiparasitario, setAntiparasitario] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     if (!nombre.trim()) {
@@ -47,22 +50,30 @@ export function NuevaPlantillaDialog({
       return;
     }
 
-    onCreada({
-      id: `${Date.now()}`,
-      nombre: nombre.trim(),
-      dosis: dosis.trim(),
-      frecuencia: frecuencia.trim(),
-      duracion: duracion.trim(),
-      unidadDuracion,
-      instrucciones: instrucciones.trim(),
-      precio: precioNumero,
-      antiparasitario,
-    });
-    onClose();
+    setGuardando(true);
+    setError(null);
+    try {
+      await onCreada({
+        nombre: nombre.trim(),
+        dosis: dosis.trim(),
+        frecuencia: frecuencia.trim(),
+        duracion: duracion.trim(),
+        unidadDuracion,
+        instrucciones: instrucciones.trim(),
+        precio: precioNumero,
+        antiparasitario,
+      });
+      onClose();
+    } catch (err) {
+      logError("no se pudo guardar la receta guardada", err, { nombre: nombre.trim() });
+      setError(mensajeParaUsuario(err, "no se pudo guardar la receta, intenta de nuevo"));
+    } finally {
+      setGuardando(false);
+    }
   }
 
   return (
-    <Dialog open onOpenChange={(abierto) => !abierto && onClose()}>
+    <Dialog open onOpenChange={(abierto) => !abierto && !guardando && onClose()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Nueva receta guardada</DialogTitle>
@@ -166,11 +177,11 @@ export function NuevaPlantillaDialog({
           {error && <p className="text-sm text-destructive">{error}</p>}
 
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" className="rounded-full" onClick={onClose}>
+            <Button type="button" variant="outline" className="rounded-full" onClick={onClose} disabled={guardando}>
               Cancelar
             </Button>
-            <Button type="submit" className="rounded-full">
-              Guardar receta
+            <Button type="submit" className="rounded-full" disabled={guardando}>
+              {guardando ? "Guardando..." : "Guardar receta"}
             </Button>
           </div>
         </form>

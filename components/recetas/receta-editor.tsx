@@ -34,7 +34,7 @@ export function RecetaEditor({
   paciente?: Paciente;
   cita?: Cita;
   plantillas: PlantillaReceta[];
-  onCrearPlantilla: (plantilla: PlantillaReceta) => void;
+  onCrearPlantilla: (datos: Omit<PlantillaReceta, "id">) => Promise<void>;
   onEliminarPlantilla: (id: string) => void;
   onVolver: () => void;
   onGuardar: (medicamentos: MedicamentoReceta[], recomendaciones: string) => void;

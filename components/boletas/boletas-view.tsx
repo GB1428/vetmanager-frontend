@@ -24,7 +24,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { EditarBoletaDialog } from "@/components/boletas/editar-boleta-dialog";
 import { NuevaBoletaDialog } from "@/components/boletas/nueva-boleta-dialog";
 import { cn, formatearPeso } from "@/lib/utils";
-import type { Boleta, Dueno, Cita, Paciente } from "@/lib/types";
+import type { Boleta, Dueno, Paciente } from "@/lib/types";
 
 const PAGINA_TAMANO = 10;
 
@@ -44,12 +44,10 @@ export function BoletasView({
   boletasIniciales,
   duenos,
   pacientes,
-  citas,
 }: {
   boletasIniciales: Boleta[];
   duenos: Dueno[];
   pacientes: Paciente[];
-  citas: Cita[];
 }) {
   const router = useRouter();
   const [boletas, setBoletas] = useState<Boleta[]>(boletasIniciales);
@@ -287,7 +285,6 @@ export function BoletasView({
         <NuevaBoletaDialog
           duenos={duenos}
           pacientes={pacientes}
-          citas={citas}
           onClose={() => setDialogAbierto(false)}
           onCreada={(registrada) => {
             setBoletas((prev) => [registrada, ...prev]);

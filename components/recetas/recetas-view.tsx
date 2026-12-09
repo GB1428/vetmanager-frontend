@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { RecetaEditor } from "@/components/recetas/receta-editor";
 import { RecetaInicio } from "@/components/recetas/receta-inicio";
 import { RecetaSelector } from "@/components/recetas/receta-selector";
-import { crearReceta } from "@/lib/api";
+import { crearPlantilla, crearReceta, eliminarPlantilla } from "@/lib/api";
 import { mensajeParaUsuario } from "@/lib/errors";
 import { logError } from "@/lib/logger";
 import type { Cita, MedicamentoReceta, OrigenReceta, Paciente, PlantillaReceta, RecetaCreada } from "@/lib/types";
@@ -19,10 +19,12 @@ export function RecetasView({
   pacientes,
   citas,
   recetasIniciales = [],
+  plantillasIniciales = [],
 }: {
   pacientes: Paciente[];
   citas: Cita[];
   recetasIniciales?: RecetaCreada[];
+  plantillasIniciales?: PlantillaReceta[];
 }) {
   const [paso, setPaso] = useState<Paso>({ tipo: "inicio" });
   const [recetas, setRecetas] = useState<RecetaCreada[]>(recetasIniciales);
@@ -32,7 +34,27 @@ export function RecetasView({
   useEffect(() => {
     setRecetas(recetasIniciales);
   }, [recetasIniciales]);
-  const [plantillas, setPlantillas] = useState<PlantillaReceta[]>([]);
+  const [plantillas, setPlantillas] = useState<PlantillaReceta[]>(plantillasIniciales);
+
+  useEffect(() => {
+    setPlantillas(plantillasIniciales);
+  }, [plantillasIniciales]);
+
+  // las recetas guardadas viven en el back, asi no se pierden al cambiar de vista ni de computador
+  async function agregarPlantilla(datos: Omit<PlantillaReceta, "id">) {
+    const creada = await crearPlantilla(datos);
+    setPlantillas((prev) => [...prev, creada]);
+  }
+
+  async function quitarPlantilla(id: string) {
+    try {
+      await eliminarPlantilla(id);
+      setPlantillas((prev) => prev.filter((p) => p.id !== id));
+    } catch (err) {
+      logError("Error al eliminar la receta guardada", err, { id });
+      setErrorGuardar(mensajeParaUsuario(err, "No se pudo eliminar la receta guardada."));
+    }
+  }
 
   async function guardar(medicamentos: MedicamentoReceta[], recomendaciones: string) {
     if (paso.tipo !== "editor") return;
@@ -97,8 +119,8 @@ export function RecetasView({
         paciente={paso.paciente}
         cita={paso.cita}
         plantillas={plantillas}
-        onCrearPlantilla={(p) => setPlantillas((prev) => [...prev, p])}
-        onEliminarPlantilla={(id) => setPlantillas((prev) => prev.filter((p) => p.id !== id))}
+        onCrearPlantilla={agregarPlantilla}
+        onEliminarPlantilla={quitarPlantilla}
         onVolver={() => setPaso({ tipo: "seleccion", origen: paso.origen })}
         onGuardar={guardar}
         guardando={guardando}

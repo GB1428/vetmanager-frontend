@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 
 import { RecetasView } from "@/components/recetas/recetas-view";
-import { listarCitas, listarPacientes, listarRecetas } from "@/lib/api";
-import type { Cita, Paciente, RecetaCreada } from "@/lib/types";
+import { listarCitas, listarPacientes, listarPlantillas, listarRecetas } from "@/lib/api";
+import type { Cita, Paciente, PlantillaReceta, RecetaCreada } from "@/lib/types";
 
 export default function RecetasPage() {
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
   const [citas, setCitas] = useState<Cita[]>([]);
   const [recetas, setRecetas] = useState<RecetaCreada[]>([]);
+  const [plantillas, setPlantillas] = useState<PlantillaReceta[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(false);
 
@@ -17,10 +18,11 @@ export default function RecetasPage() {
     let activo = true;
 
     async function cargarDatos() {
-      const [resPacientes, resCitas, resRecetas] = await Promise.allSettled([
+      const [resPacientes, resCitas, resRecetas, resPlantillas] = await Promise.allSettled([
         listarPacientes(),
         listarCitas(),
         listarRecetas(),
+        listarPlantillas(),
       ]);
 
       if (!activo) return;
@@ -46,6 +48,13 @@ export default function RecetasPage() {
         setError(true);
       }
 
+      if (resPlantillas.status === "fulfilled") {
+        setPlantillas(resPlantillas.value);
+      } else {
+        console.error("Error al cargar las recetas guardadas:", resPlantillas.reason);
+        setError(true);
+      }
+
       setCargando(false);
     }
 
@@ -67,7 +76,7 @@ export default function RecetasPage() {
           No se pudieron cargar todos los datos. Revisa que el backend esté corriendo y que tu sesión siga activa.
         </p>
       )}
-      <RecetasView pacientes={pacientes} citas={citas} recetasIniciales={recetas} />
+      <RecetasView pacientes={pacientes} citas={citas} recetasIniciales={recetas} plantillasIniciales={plantillas} />
     </div>
   );
 }

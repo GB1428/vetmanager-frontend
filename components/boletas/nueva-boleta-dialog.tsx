@@ -16,7 +16,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SelectOpciones } from "@/components/shared/select-opciones";
 import { ESTADOS_PAGO, ESTADO_PAGO_INICIAL, METODOS_PAGO } from "@/lib/constants";
-import { crearBoleta, listarHistorialVacunas, listarRecetas } from "@/lib/api";
+import { crearBoleta, listarCitasPorMascota, listarHistorialVacunas, listarRecetas } from "@/lib/api";
 import { fechaLocalDeInstante, formatearFechaCorta, hoyLocalISO } from "@/lib/fechas";
 import { mensajeParaUsuario } from "@/lib/errors";
 import { marcarCobradosLocal, obtenerCobrados } from "@/lib/cobrados";
@@ -52,13 +52,11 @@ function itemsDeReceta(r: RecetaCreada, citaId: string, fechaReferencia: string)
 export function NuevaBoletaDialog({
   duenos,
   pacientes,
-  citas,
   onClose,
   onCreada,
 }: {
   duenos: Dueno[];
   pacientes: Paciente[];
-  citas: Cita[];
   onClose: () => void;
   onCreada: (boleta: Boleta) => void;
 }) {
@@ -68,6 +66,9 @@ export function NuevaBoletaDialog({
   const [items, setItems] = useState<ItemBoleta[]>([]);
   const [registros, setRegistros] = useState<RegistroVacuna[]>([]);
   const [recetas, setRecetas] = useState<RecetaCreada[]>([]);
+  // citas solo de la mascota elegida (se piden al back al elegirla, no se cargan todas)
+  const [citasDeLaMascota, setCitasDeLaMascota] = useState<Cita[]>([]);
+  const [cargandoCitas, setCargandoCitas] = useState(false);
   const [cargandoVacunas, setCargandoVacunas] = useState(false);
   // servicios que ya salieron en una boleta anterior: no se vuelven a ofrecer (salvo que se pida verlos)
   const [cobrados, setCobrados] = useState<Set<string>>(new Set());
@@ -79,7 +80,6 @@ export function NuevaBoletaDialog({
   const [error, setError] = useState<string | null>(null);
 
   const mascotasDelDueno = useMemo(() => pacientes.filter((p) => p.duenoId === duenoId), [pacientes, duenoId]);
-  const citasDeLaMascota = useMemo(() => citas.filter((c) => c.mascotaId === pacienteId), [citas, pacienteId]);
   const citaSeleccionada = citasDeLaMascota.find((c) => c.id === citaId);
 
   const itemsVisibles = useMemo(
@@ -99,10 +99,28 @@ export function NuevaBoletaDialog({
       setRegistros([]);
       setRecetas([]);
       setItems([]);
+      setCitasDeLaMascota([]);
       return;
     }
     let activo = true;
     setCargandoVacunas(true);
+    setCargandoCitas(true);
+    setCitasDeLaMascota([]);
+
+    listarCitasPorMascota(pacienteId)
+      .then((lista) => {
+        if (activo) setCitasDeLaMascota(lista);
+      })
+      .catch((err) => {
+        if (!activo) return;
+        logError("no se pudieron cargar las citas de la mascota para la boleta", err, { idMascota: pacienteId });
+        setError(
+          mensajeParaUsuario(err, "no pudimos traer las citas de la mascota, igual puedes guardar la boleta sin cita"),
+        );
+      })
+      .finally(() => {
+        if (activo) setCargandoCitas(false);
+      });
 
     // vacunas y recetas se piden juntas, si una falla la otra igual se muestra
     Promise.allSettled([listarHistorialVacunas(pacienteId), listarRecetas(), obtenerCobrados(pacienteId)])
@@ -341,12 +359,14 @@ export function NuevaBoletaDialog({
 
           <div className="space-y-2">
             <Label>Cita asociada (opcional)</Label>
-            <Select value={citaId} onValueChange={cambiarCita} disabled={!pacienteId || citasDeLaMascota.length === 0}>
+            <Select value={citaId} onValueChange={cambiarCita} disabled={!pacienteId || cargandoCitas || citasDeLaMascota.length === 0}>
               <SelectTrigger>
                 <SelectValue
                   placeholder={
                     !pacienteId
                       ? "Selecciona primero una mascota"
+                      : cargandoCitas
+                      ? "Cargando citas..."
                       : citasDeLaMascota.length === 0
                       ? "Esta mascota no tiene citas"
                       : "Sin cita asociada"

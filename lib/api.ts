@@ -8,6 +8,7 @@ import type {
   Vacuna,
   RegistroVacuna,
   RecetaCreada,
+  PlantillaReceta,
   MedicamentoReceta,
   OrigenReceta,
   Examen,
@@ -402,6 +403,8 @@ type CitaBackend = {
   motivo: string;
   estado: string;
   mascota?: MascotaBackend;
+  // el back manda el dueño en la cita misma (relations: dueno, mascota), no dentro de mascota
+  dueno?: DuenoBackend | null;
 };
 function separarFechaHora(fechaHora: string): {
   fecha: string;
@@ -422,7 +425,7 @@ function separarFechaHora(fechaHora: string): {
 }
 function mapCita(c: CitaBackend): Cita {
   const fechaHora = separarFechaHora(c.fecha_hora);
-  const dueno = c.mascota?.dueno;
+  const dueno = c.dueno ?? c.mascota?.dueno;
 
   return {
     id: String(c.id_cita),
@@ -468,6 +471,16 @@ return fechaChile.toFormat(
 export async function listarCitas(): Promise<Cita[]> {
   const data = await request<CitaBackend[]>(`/citas/todas?negocioId=${NEGOCIO_ID}`);
   return data.map(mapCita);
+}
+
+// trae solo las citas de una mascota (en vez de todas las del negocio)
+// ruta del back: GET /citas/mascota/:id_mascota (el negocio sale del token)
+export async function listarCitasPorMascota(idMascota: string): Promise<Cita[]> {
+  validarId(idMascota, "la mascota");
+  const data = await request<CitaBackend[]>(`/citas/mascota/${idMascota}`);
+  return (data ?? [])
+    .map(mapCita)
+    .sort((a, b) => `${a.fecha} ${a.hora}`.localeCompare(`${b.fecha} ${b.hora}`));
 }
 
 // trae solo las citas entre dos dias (formato yyyy-MM-dd, ambos incluidos), asi no se cargan todas
@@ -733,7 +746,7 @@ export async function actualizarPaciente(
     sexo?: string;
     fechaNacimiento?: string | null;
     pesoKg?: number;
-    microchip?: number | null;
+    microchip?: string | null;
     idDueno?: number;
   },
 ): Promise<void> {
@@ -980,6 +993,77 @@ export async function crearReceta(datos: {
     body: JSON.stringify({ medicamentos_indicaciones: JSON.stringify(contenido) }),
   });
   return mapReceta(creada);
+}
+
+
+// ---------- plantillas de receta (mis recetas guardadas) ----------
+type PlantillaBackend = {
+  id_plantilla_receta: number;
+  nombre: string;
+  dosis: string;
+  frecuencia: string;
+  duracion: string;
+  unidad_duracion: string;
+  instrucciones: string;
+  precio: number;
+  antiparasitario: boolean;
+};
+
+function mapPlantilla(p: PlantillaBackend): PlantillaReceta {
+  return {
+    id: String(p.id_plantilla_receta),
+    nombre: p.nombre,
+    dosis: p.dosis ?? "",
+    frecuencia: p.frecuencia ?? "",
+    duracion: p.duracion ?? "",
+    unidadDuracion: p.unidad_duracion ?? "",
+    instrucciones: p.instrucciones ?? "",
+    precio: Number(p.precio) || 0,
+    antiparasitario: Boolean(p.antiparasitario),
+  };
+}
+
+// el back pide el id del usuario en la ruta del post pero igual usa el del token,
+// asi que lo sacamos del token (campo sub) para mandar el correcto
+function idUsuarioDelToken(): number {
+  try {
+    const token = sessionStorage.getItem("accessToken");
+    const payload = token?.split(".")[1];
+    if (!payload) return 0;
+    const json = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
+    const sub = Number((JSON.parse(json) as { sub?: unknown }).sub);
+    return Number.isFinite(sub) ? sub : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export async function listarPlantillas(): Promise<PlantillaReceta[]> {
+  const data = await request<PlantillaBackend[]>(`/plantilla-receta`);
+  return (data ?? []).map(mapPlantilla);
+}
+
+export async function crearPlantilla(datos: Omit<PlantillaReceta, "id">): Promise<PlantillaReceta> {
+  const creada = await request<PlantillaBackend>(`/plantilla-receta/${idUsuarioDelToken()}`, {
+    method: "POST",
+    body: JSON.stringify({
+      nombre: datos.nombre,
+      dosis: datos.dosis,
+      frecuencia: datos.frecuencia,
+      duracion: datos.duracion,
+      unidad_duracion: datos.unidadDuracion,
+      instrucciones: datos.instrucciones,
+      precio: datos.precio,
+      antiparasitario: datos.antiparasitario,
+    }),
+  });
+  return mapPlantilla(creada);
+}
+
+// el back responde con un texto, por eso no se parsea
+export async function eliminarPlantilla(id: string): Promise<void> {
+  validarId(id, "la receta guardada");
+  await requestSinRespuesta(`/plantilla-receta/${id}`, { method: "DELETE" });
 }
 
 
