@@ -15,6 +15,7 @@ export type Paciente = {
   duenoDireccion?: string;
   alergias?: string;
   antecedentes?: string;
+  especieId?: string;
 };
 
 export type Dueno = {

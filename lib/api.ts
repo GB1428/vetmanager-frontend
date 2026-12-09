@@ -254,6 +254,11 @@ function mapPaciente(m: MascotaBackend): Paciente {
     duenoDireccion: m.dueno?.direccion,
     alergias: m.alergias ?? undefined,
     antecedentes: m.antecedentes ?? undefined,
+    especieId: m.especy?.id_especie != null
+  ? String(m.especy.id_especie)
+  : m.id_especie?.id_especie != null
+    ? String(m.id_especie.id_especie)
+    : undefined,
   };
 }
 
@@ -366,6 +371,7 @@ export async function crearSolicitud(datos: {
         correo: datos.correo,
         direccion: datos.direccion,
       },
+      
     }),
   });
   return mapSolicitud(creada);
@@ -727,7 +733,7 @@ export async function actualizarPaciente(
     sexo?: string;
     fechaNacimiento?: string | null;
     pesoKg?: number;
-    microchip?: string | null;
+    microchip?: number | null;
     idDueno?: number;
   },
 ): Promise<void> {
@@ -804,8 +810,15 @@ function mapRegistroVacuna(h: HistorialVacunaBackend): RegistroVacuna {
   };
 }
 
-export async function listarVacunas(): Promise<Vacuna[]> {
-  const data = await request<VacunaBackend[]>("/vacunas");
+export async function listarVacunasPorEspecie(
+  idEspecie: number,
+): Promise<Vacuna[]> {
+  validarId(idEspecie, "la especie");
+
+  const data = await request<VacunaBackend[]>(
+    `/vacunas/especie/${idEspecie}`,
+  );
+
   return data.map(mapVacuna);
 }
 

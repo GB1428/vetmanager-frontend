@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { NuevaVacunaDialog } from "@/components/vacunas/nueva-vacuna-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { crearRegistroVacuna, listarHistorialVacunas } from "@/lib/api";
+import { crearRegistroVacuna, listarHistorialVacunas,listarVacunasPorEspecie  } from "@/lib/api";
 import { OBSERVACION_VACIA, SEXOS, resolverOpcion } from "@/lib/constants";
 import { calcularEdad, diasHasta, formatearFechaCorta, formatearInstanteCorto, hoyLocalISO } from "@/lib/fechas";
 import { mensajeParaUsuario } from "@/lib/errors";
@@ -21,6 +21,7 @@ const ETIQUETAS_ESPECIE: Record<string, string> = {
   gato: "Felino",
   caballo: "Equino",
 };
+
 
 function normalizar(valor?: string): string {
   return (valor ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -93,14 +94,47 @@ export function VacunasView({
   const [exito, setExito] = useState(false);
 
   const paciente = pacientes.find((p) => p.id === pacienteId);
+  const [errorVacunas, setErrorVacunas] = useState<string | null>(null);
+const [cargandoVacunas, setCargandoVacunas] = useState(false);
+
+useEffect(() => {
+  let activo = true;
+
+  setVacunas([]);
+  setVacunaId("");
+
+  if (!paciente?.especieId) {
+    setErrorVacunas("No se encontró el ID de especie de esta mascota.");
+    return () => {
+      activo = false;
+    };
+  }
+
+  setCargandoVacunas(true);
+  setErrorVacunas(null);
+
+  listarVacunasPorEspecie(Number(paciente.especieId))
+    .then((lista) => {
+      if (activo) setVacunas(lista);
+    })
+    .catch((err) => {
+      console.error("Error al cargar vacunas por especie:", err);
+      if (activo) {
+        setErrorVacunas("No se pudieron cargar las vacunas de esta especie.");
+      }
+    })
+    .finally(() => {
+      if (activo) setCargandoVacunas(false);
+    });
+
+  return () => {
+    activo = false;
+  };
+}, [paciente?.especieId]);
   const vacunaSeleccionada = vacunas.find((v) => v.id === vacunaId);
   const especie = etiquetaEspecie(paciente?.especie);
 
-  const vacunasDisponibles = useMemo(() => {
-    if (!paciente || !especie) return vacunas;
-    const coinciden = vacunas.filter((v) => normalizar(v.especie) === normalizar(paciente.especie));
-    return coinciden.length > 0 ? coinciden : vacunas;
-  }, [vacunas, paciente, especie]);
+const vacunasDisponibles = vacunas;
 
   const cargarHistorial = useCallback(async (id: string) => {
     if (!id) return;

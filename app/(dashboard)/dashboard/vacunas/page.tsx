@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { VacunasView } from "@/components/vacunas/vacunas-view";
-import { listarPacientes, listarVacunas } from "@/lib/api";
+import { listarPacientes} from "@/lib/api";
 import type { Paciente, Vacuna } from "@/lib/types";
 
 // es componente de cliente porque el token de sesion vive en sessionStorage,
@@ -18,25 +18,24 @@ export default function VacunasPage({ searchParams }: { searchParams: { paciente
     let activo = true;
 
     async function cargarDatos() {
-      const [resPacientes, resVacunas] = await Promise.allSettled([listarPacientes(), listarVacunas()]);
-      if (!activo) return;
+  try {
+    const listaPacientes = await listarPacientes();
 
-      if (resPacientes.status === "fulfilled") {
-        setPacientes(resPacientes.value);
-      } else {
-        console.error("Error al cargar pacientes:", resPacientes.reason);
-        setHayError(true);
-      }
+    if (activo) {
+      setPacientes(listaPacientes);
+    }
+  } catch (err) {
+    console.error("Error al cargar pacientes:", err);
 
-      if (resVacunas.status === "fulfilled") {
-        setVacunas(resVacunas.value);
-      } else {
-        console.error("Error al cargar el catálogo de vacunas:", resVacunas.reason);
-        setHayError(true);
-      }
-
+    if (activo) {
+      setHayError(true);
+    }
+  } finally {
+    if (activo) {
       setCargando(false);
     }
+  }
+}
 
     void cargarDatos();
     return () => {
